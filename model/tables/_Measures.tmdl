@@ -1,0 +1,125 @@
+table _Measures
+	lineageTag: e8482721-3e03-4afa-8a6c-edd5d020c58e
+
+	measure 'Gross Sales' = CALCULATE ( SUM ( fact_orders[amount] ), fact_orders[status] = "Shipped" )
+		formatString: ₹#,##0
+		lineageTag: 375543c3-33d3-4845-afbb-2f2f39a7601c
+
+	measure 'Sold Qty' = CALCULATE ( SUM ( fact_orders[qty] ), fact_orders[status] = "Shipped" )
+		formatString: #,##0
+		lineageTag: 8ea62031-7acd-4908-9d26-f018dd893171
+
+	measure Orders = CALCULATE ( DISTINCTCOUNT ( fact_orders[order_id] ), fact_orders[status] = "Shipped" )
+		formatString: #,##0
+		lineageTag: f845c519-3eaf-4bca-b39b-e284ef88e73d
+
+	measure 'Cancelled Qty' = CALCULATE ( SUM ( fact_orders[qty] ), fact_orders[status] = "Cancelled" )
+		formatString: #,##0
+		lineageTag: 0817259b-bd0b-4006-aa0b-92bfb2a70d49
+
+	measure 'Cancel %' = DIVIDE ( [Cancelled Qty], [Sold Qty] + [Cancelled Qty] )
+		formatString: 0.0%
+		lineageTag: 35d84cd2-a955-4a9a-ae9f-dca2713846de
+
+	measure 'Avg Selling Price' = DIVIDE ( [Gross Sales], [Sold Qty] )
+		formatString: ₹#,##0
+		lineageTag: ce7f098f-752c-4394-932c-7bdb187f0f2e
+
+	measure 'Returned Qty' = SUM ( fact_returns[return_qty] )
+		formatString: #,##0
+		lineageTag: 42342d42-2be3-4ec1-b1c7-d3dbfb986544
+
+	measure 'Return Value' = SUM ( fact_returns[refund_amount] )
+		formatString: ₹#,##0
+		lineageTag: 195f95ac-f526-4573-8a79-b8569fe12e1c
+
+	measure 'Return %' = DIVIDE ( [Returned Qty], [Sold Qty] )
+		formatString: 0.0%
+		lineageTag: 9514ed20-718c-40de-b7f2-bacf9d017cd3
+
+	measure 'Returns Received' = CALCULATE ( [Returned Qty], USERELATIONSHIP ( fact_returns[return_date], dim_date[Date] ) )
+		formatString: #,##0
+		lineageTag: d2a852e2-95a7-40a8-a7d7-a2f2ffd8760e
+
+	measure 'Unmatched Returns' = CALCULATE ( COUNTROWS ( fact_returns ), ISBLANK ( fact_returns[order_date] ) )
+		formatString: #,##0
+		lineageTag: 6c73736e-b12e-4829-9a83-7b079104085e
+
+	measure 'Net Sales' = [Gross Sales] - [Return Value]
+		formatString: ₹#,##0
+		lineageTag: 9705756b-13c7-48ea-9c7e-f580f1ced4d3
+
+	measure 'Net Qty' = [Sold Qty] - [Returned Qty]
+		formatString: #,##0
+		lineageTag: 41ba30ef-cd0d-4f16-90cc-ce1894647c10
+
+	measure 'Net Sales MTD' = TOTALMTD ( [Net Sales], dim_date[Date] )
+		formatString: ₹#,##0
+		lineageTag: 77b006be-62e9-4d0c-91c7-6cabda1b0ec6
+
+	measure 'Net Sales Prev Month' = CALCULATE ( [Net Sales], DATEADD ( dim_date[Date], -1, MONTH ) )
+		formatString: ₹#,##0
+		lineageTag: 51179914-c4a1-4ef4-8656-799854ab08ce
+
+	measure 'Net Sales MoM %' = DIVIDE ( [Net Sales] - [Net Sales Prev Month], [Net Sales Prev Month] )
+		formatString: +0.0%;-0.0%;0.0%
+		lineageTag: 39688ebf-9716-4f9e-9b32-0d3a6888bdb7
+
+	measure 'Target Qty' = SUMX ( VALUES ( dim_date[Month Start] ), VAR MonthStart = dim_date[Month Start] VAR DaysInMonth = DAY ( EOMONTH ( MonthStart, 0 ) ) VAR DaysSelected = CALCULATE ( COUNTROWS ( dim_date ) ) VAR MonthTarget = CALCULATE ( SUM ( fact_targets[target_qty] ), fact_targets[month_start] = MonthStart ) RETURN MonthTarget * DIVIDE ( DaysSelected, DaysInMonth ) )
+		formatString: #,##0
+		lineageTag: 55773dd4-1f6b-4d25-8fb5-73506939c901
+
+	measure 'Achievement %' = DIVIDE ( [Sold Qty], [Target Qty] )
+		formatString: 0.0%
+		lineageTag: 6b181b2d-2453-4ef0-a514-2f221120544f
+
+	measure 'Target Gap' = [Sold Qty] - [Target Qty]
+		formatString: #,##0
+		lineageTag: ee25da9f-2754-4ede-b1ee-baca136d04af
+
+	measure 'Target Status' = IF ( ISBLANK ( [Target Qty] ), BLANK (), IF ( [Achievement %] >= 1, "Achieved", "Not achieved" ) )
+		lineageTag: ad6e7bdd-75c6-4efd-b956-e7735444df96
+
+	measure 'Units per Order' = DIVIDE ( [Sold Qty], [Orders] )
+		formatString: 0.00
+		lineageTag: e7c35d7f-9f44-43dc-a945-d6fb4b3d0385
+
+	measure 'Portal Share %' = DIVIDE ( [Net Sales], CALCULATE ( [Net Sales], ALL ( dim_portal ) ) )
+		formatString: 0.0%
+		lineageTag: 3d0f6977-f701-442f-a7a2-07dcef647c6f
+
+	measure 'State Share %' = DIVIDE ( [Net Sales], CALCULATE ( [Net Sales], ALL ( dim_state ) ) )
+		formatString: 0.0%
+		lineageTag: f5fc970f-9864-4cbd-9240-25e79c3d4365
+
+	measure 'SKU Rank' = IF ( ISINSCOPE ( dim_sku[sku] ), RANKX ( ALLSELECTED ( dim_sku[sku] ), [Net Sales] ) )
+		formatString: 0
+		lineageTag: 1f645eb4-2679-4dd6-9be8-19d48431ede4
+
+	measure 'Selected SKU' = SELECTEDVALUE ( dim_sku[sku], "All SKUs" )
+		lineageTag: 4816ca5c-7830-4dc3-80dd-91dba7cff5f4
+
+	measure 'Map Lat' = SELECTEDVALUE ( dim_state[lat] )
+		formatString: 0.0
+		lineageTag: e04d7695-0b99-4145-a21d-1f2ae1bb80ab
+
+	measure 'Map Lon' = SELECTEDVALUE ( dim_state[lon] )
+		formatString: 0.0
+		lineageTag: 85b13d89-0689-4b47-a6f2-64d78e0f3042
+
+	measure 'Avg Daily Net Sales' = DIVIDE ( [Net Sales], COUNTROWS ( dim_date ) )
+		formatString: ₹#,##0
+		lineageTag: 1321c7d9-39a8-4fba-99f1-fd588d2a70b3
+
+	column Dummy
+		dataType: int64
+		isHidden
+		lineageTag: 0dc352a6-a22f-4e88-934f-c20359d3eb73
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Dummy]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW ( "Dummy", 0 )
+

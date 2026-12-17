@@ -1,0 +1,49 @@
+table dim_state
+	lineageTag: a073a0ad-99f8-4389-be1b-bc3d57ccc3e3
+
+	column state
+		dataType: string
+		lineageTag: 8ec5fcec-4603-4d67-a577-2f1e5be3b492
+		dataCategory: StateOrProvince
+		summarizeBy: none
+		sourceColumn: state
+
+	column zone
+		dataType: string
+		lineageTag: dc4d34ac-8cc9-404a-a179-488934250158
+		summarizeBy: none
+		sourceColumn: zone
+
+	column map_location
+		dataType: string
+		lineageTag: 770fbd17-64b4-48c6-a845-a1ac1819027b
+		dataCategory: Place
+		summarizeBy: none
+		sourceColumn: map_location
+
+	column lat
+		dataType: double
+		isHidden
+		lineageTag: 79260d30-2b31-4c2a-ae55-d7b16a92f4d7
+		dataCategory: Latitude
+		summarizeBy: none
+		sourceColumn: lat
+
+	column lon
+		dataType: double
+		isHidden
+		lineageTag: 5d0e3f10-3780-4fae-8910-949b94a513e2
+		dataCategory: Longitude
+		summarizeBy: none
+		sourceColumn: lon
+
+	partition dim_state = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_state.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"state", type text}, {"zone", type text}, {"map_location", type text}, {"lat", type number}, {"lon", type number}}, "en-US")
+				in
+				    Typed
+

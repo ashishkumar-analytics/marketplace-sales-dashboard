@@ -1,0 +1,60 @@
+table dim_sku
+	lineageTag: bd046727-c80c-42a4-b360-301c38dd6729
+
+	column sku
+		dataType: string
+		lineageTag: 4b9a3b24-2547-48e5-b7b1-260d05c27778
+		summarizeBy: none
+		sourceColumn: sku
+
+	column style
+		dataType: string
+		isHidden
+		lineageTag: a8a1646c-d9cc-4af7-bc73-ddc397a8e950
+		summarizeBy: none
+		sourceColumn: style
+
+	column colour
+		dataType: string
+		lineageTag: 0e641422-a711-471c-948d-4d823acc0216
+		summarizeBy: none
+		sourceColumn: colour
+
+	column size
+		dataType: string
+		lineageTag: 6b170d06-9696-40db-94fd-0629c5f43334
+		summarizeBy: none
+		sourceColumn: size
+		sortByColumn: size_order
+
+	column season
+		dataType: string
+		lineageTag: d92cc8e2-5ab2-4334-a5f3-970ef9baecd7
+		summarizeBy: none
+		sourceColumn: season
+
+	column mrp
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 71404a27-c682-4dbf-8a4d-09962c333783
+		summarizeBy: none
+		sourceColumn: mrp
+
+	column size_order
+		dataType: int64
+		isHidden
+		lineageTag: d292736a-a2d0-48f3-a8f1-b0acf7b191ec
+		summarizeBy: none
+		sourceColumn: size_order
+
+	partition dim_sku = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_sku.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"sku", type text}, {"style", type text}, {"colour", type text}, {"size", type text}, {"season", type text}, {"mrp", Int64.Type}}, "en-US"),
+				    SizeOrder = Table.AddColumn(Typed, "size_order", each if [size] = "S" then 1 else if [size] = "M" then 2 else if [size] = "L" then 3 else if [size] = "XL" then 4 else 9, Int64.Type)
+				in
+				    SizeOrder
+

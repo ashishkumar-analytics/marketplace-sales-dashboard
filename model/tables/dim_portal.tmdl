@@ -1,0 +1,25 @@
+table dim_portal
+	lineageTag: 120c3b52-40a5-463a-831c-9db5c45239d0
+
+	column portal
+		dataType: string
+		lineageTag: ff42303b-0508-4992-92a1-83738f54aa45
+		summarizeBy: none
+		sourceColumn: portal
+
+	column portal_type
+		dataType: string
+		lineageTag: 50804cb3-7328-4d01-b493-0f33c54f659a
+		summarizeBy: none
+		sourceColumn: portal_type
+
+	partition dim_portal = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_portal.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"portal", type text}, {"portal_type", type text}}, "en-US")
+				in
+				    Typed
+

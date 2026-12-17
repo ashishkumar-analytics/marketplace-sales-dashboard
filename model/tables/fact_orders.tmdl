@@ -1,0 +1,77 @@
+table fact_orders
+	lineageTag: ecbaf90a-74a4-41e3-95eb-550e5a65b8b5
+
+	column order_id
+		dataType: string
+		lineageTag: ad625b52-3a95-408b-be3f-41233e42851a
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column order_date
+		dataType: dateTime
+		isHidden
+		formatString: dd-mmm-yyyy
+		lineageTag: 30e4796e-cb3f-414c-9f48-0f6611f413f6
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column portal
+		dataType: string
+		isHidden
+		lineageTag: be99fdaa-0840-4a2d-841f-e276e7f28b30
+		summarizeBy: none
+		sourceColumn: portal
+
+	column sku
+		dataType: string
+		isHidden
+		lineageTag: 244e5726-817b-42bb-bb36-c77c18b4e858
+		summarizeBy: none
+		sourceColumn: sku
+
+	column qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: 7099a8a1-6458-4ed9-a323-9bf296548465
+		summarizeBy: sum
+		sourceColumn: qty
+
+	column unit_price
+		dataType: double
+		formatString: #,##0
+		lineageTag: aef2eed9-afa7-4087-935e-5d2d48d6a639
+		summarizeBy: none
+		sourceColumn: unit_price
+
+	column amount
+		dataType: double
+		formatString: #,##0
+		lineageTag: c9d56435-b955-4df1-ae75-cabb99f3277f
+		summarizeBy: sum
+		sourceColumn: amount
+
+	column status
+		dataType: string
+		lineageTag: 5c29fae0-7948-4071-a3db-73a623c252b4
+		summarizeBy: none
+		sourceColumn: status
+
+	column ship_state
+		dataType: string
+		isHidden
+		lineageTag: a81781bf-1e8e-46b7-ab45-97d4a6459249
+		summarizeBy: none
+		sourceColumn: ship_state
+
+	partition fact_orders = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_orders.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"order_id", type text}, {"order_date", type date}, {"portal", type text}, {"sku", type text}, {"qty", Int64.Type}, {"unit_price", type number}, {"amount", type number}, {"status", type text}, {"ship_state", type text}}, "en-US")
+				in
+				    Typed
+

@@ -1,0 +1,91 @@
+table fact_returns
+	lineageTag: 0ad781ec-368d-4108-adba-63781e5f8484
+
+	column return_id
+		dataType: string
+		lineageTag: d8c135b0-3605-4624-a5d4-f38417f3606a
+		summarizeBy: none
+		sourceColumn: return_id
+
+	column order_id
+		dataType: string
+		lineageTag: f32ad187-d9dc-4989-80d5-2a80ec17fabf
+		summarizeBy: none
+		sourceColumn: order_id
+
+	column sku
+		dataType: string
+		isHidden
+		lineageTag: c6b8b76e-1330-4042-a11e-86f5605db2e3
+		summarizeBy: none
+		sourceColumn: sku
+
+	column return_date
+		dataType: dateTime
+		isHidden
+		formatString: dd-mmm-yyyy
+		lineageTag: fc746df9-7d44-431c-b1f4-383be9118d9a
+		summarizeBy: none
+		sourceColumn: return_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column return_qty
+		dataType: int64
+		formatString: #,##0
+		lineageTag: afdc70b0-4132-4d80-a2ac-974368b61e5c
+		summarizeBy: sum
+		sourceColumn: return_qty
+
+	column refund_amount
+		dataType: double
+		formatString: #,##0
+		lineageTag: e9f35421-7c9f-4725-8409-4851e813710e
+		summarizeBy: sum
+		sourceColumn: refund_amount
+
+	column reason
+		dataType: string
+		lineageTag: f3cf3d74-bbbd-46bc-b3c3-94e4cd4938b3
+		summarizeBy: none
+		sourceColumn: reason
+
+	column order_date
+		dataType: dateTime
+		isHidden
+		formatString: dd-mmm-yyyy
+		lineageTag: 04b3d069-2a32-4bf5-b6de-fd26c10ec9b5
+		summarizeBy: none
+		sourceColumn: order_date
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column portal
+		dataType: string
+		isHidden
+		lineageTag: 6880007d-4b9e-4cc5-b098-64f5323ccb04
+		summarizeBy: none
+		sourceColumn: portal
+
+	column ship_state
+		dataType: string
+		isHidden
+		lineageTag: 0af750e7-8cd5-47ce-9115-50d7995f66bb
+		summarizeBy: none
+		sourceColumn: ship_state
+
+	partition fact_returns = m
+		mode: import
+		source =
+				let
+				    // The returns report has no order date or portal: look them up from the orders file by order_id
+				    Source = Csv.Document(File.Contents(DataFolder & "fact_returns.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"return_id", type text}, {"order_id", type text}, {"sku", type text}, {"return_date", type date}, {"return_qty", Int64.Type}, {"refund_amount", type number}, {"reason", type text}}, "en-US"),
+				    Orders = Table.PromoteHeaders(Csv.Document(File.Contents(DataFolder & "fact_orders.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]), [PromoteAllScalars = true]),
+				    OrderKeys = Table.TransformColumnTypes(Table.SelectColumns(Orders, {"order_id", "order_date", "portal", "ship_state"}), {{"order_id", type text}, {"order_date", type date}, {"portal", type text}, {"ship_state", type text}}, "en-US"),
+				    Merged = Table.NestedJoin(Typed, {"order_id"}, OrderKeys, {"order_id"}, "o", JoinKind.LeftOuter),
+				    Expanded = Table.ExpandTableColumn(Merged, "o", {"order_date", "portal", "ship_state"}, {"order_date", "portal", "ship_state"})
+				in
+				    Expanded
+

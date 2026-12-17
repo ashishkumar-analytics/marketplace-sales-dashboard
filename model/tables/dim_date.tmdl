@@ -1,0 +1,62 @@
+table dim_date
+	lineageTag: 4f1e3e63-db91-4123-bddb-db1b7a4c43a2
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		isKey
+		formatString: dd-mmm-yyyy
+		lineageTag: dbac7842-609c-450f-9e7a-609129b09845
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Date]
+
+	column 'Month Start'
+		dataType: dateTime
+		formatString: dd-mmm-yyyy
+		lineageTag: 2f226cca-8b2a-4452-823c-522f18730d54
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month Start]
+
+	column Month
+		dataType: string
+		lineageTag: 1e1e37fe-d01e-48c5-aae0-e625500e7c5b
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month]
+		sortByColumn: 'Month No'
+
+	column 'Month No'
+		dataType: int64
+		formatString: 0
+		lineageTag: 6424c3f6-5a7a-4650-90ec-98f8e2cdbaeb
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Month No]
+
+	column 'Week of Month'
+		dataType: string
+		lineageTag: e7fd9e95-c5b6-40bf-a895-f1e8dd720aeb
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Week of Month]
+
+	column Day
+		dataType: string
+		lineageTag: c9ad37f8-936d-4ea6-a86c-e689fad1ed1a
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Day]
+
+	column 'Is Weekend'
+		dataType: boolean
+		lineageTag: 51b7520b-26f7-4c4f-9686-c2aa57b8d91c
+		summarizeBy: none
+		isNameInferred
+		sourceColumn: [Is Weekend]
+
+	partition dim_date = calculated
+		mode: import
+		source = VAR FirstDay = MIN ( fact_orders[order_date] ) VAR LastDay = MAX ( fact_orders[order_date] ) RETURN ADDCOLUMNS ( CALENDAR ( FirstDay, LastDay ), "Month Start", DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ), "Month", FORMAT ( [Date], "MMM YYYY" ), "Month No", YEAR ( [Date] ) * 100 + MONTH ( [Date] ), "Week of Month", SWITCH ( TRUE (), DAY ( [Date] ) <= 7, "W1", DAY ( [Date] ) <= 14, "W2", DAY ( [Date] ) <= 21, "W3", "W4" ), "Day", FORMAT ( [Date], "ddd" ), "Is Weekend", WEEKDAY ( [Date], 2 ) >= 6 )
+

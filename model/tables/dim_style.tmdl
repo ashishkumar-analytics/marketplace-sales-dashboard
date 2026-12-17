@@ -1,0 +1,37 @@
+table dim_style
+	lineageTag: 840e61c0-d9c3-4291-8a80-c3903db2d18a
+
+	column style
+		dataType: string
+		lineageTag: 6f9e4326-d986-42d4-adc5-cbcb973d936a
+		summarizeBy: none
+		sourceColumn: style
+
+	column style_name
+		dataType: string
+		lineageTag: 1469eebb-1814-4a6e-9c2d-b25e850a90ed
+		summarizeBy: none
+		sourceColumn: style_name
+
+	column category
+		dataType: string
+		lineageTag: fc0bb877-5e14-4d39-9de6-0a73a1baec44
+		summarizeBy: none
+		sourceColumn: category
+
+	column season
+		dataType: string
+		lineageTag: f92a347d-45a7-4107-8802-62599c396a81
+		summarizeBy: none
+		sourceColumn: season
+
+	partition dim_style = m
+		mode: import
+		source =
+				let
+				    Source = Csv.Document(File.Contents(DataFolder & "dim_style.csv"), [Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]),
+				    Promoted = Table.PromoteHeaders(Source, [PromoteAllScalars = true]),
+				    Typed = Table.TransformColumnTypes(Promoted, {{"style", type text}, {"style_name", type text}, {"category", type text}, {"season", type text}}, "en-US")
+				in
+				    Typed
+
