@@ -1,0 +1,121 @@
+// ============================================================
+// Measures for the Multi-Marketplace Sales Dashboard
+// Create an empty table called _Measures (Home > Enter data > Load),
+// then add each measure below to it (Modeling > New measure).
+// Format: currency measures as ₹ with 0 decimals, % measures as % with 1 decimal.
+// ============================================================
+
+// ---------- Sales ----------
+Gross Sales =
+CALCULATE ( SUM ( fact_orders[amount] ), fact_orders[status] = "Shipped" )
+
+Sold Qty =
+CALCULATE ( SUM ( fact_orders[qty] ), fact_orders[status] = "Shipped" )
+
+Orders =
+CALCULATE ( DISTINCTCOUNT ( fact_orders[order_id] ), fact_orders[status] = "Shipped" )
+
+Cancelled Qty =
+CALCULATE ( SUM ( fact_orders[qty] ), fact_orders[status] = "Cancelled" )
+
+Cancel % =
+DIVIDE ( [Cancelled Qty], [Sold Qty] + [Cancelled Qty] )
+
+Avg Selling Price =
+DIVIDE ( [Gross Sales], [Sold Qty] )
+
+// ---------- Returns ----------
+// fact_returns is dated by the ORIGINAL ORDER DATE (active relationship),
+// so an order placed on 1 Dec and returned on 4 Dec counts against 1 Dec.
+Returned Qty =
+SUM ( fact_returns[return_qty] )
+
+Return Value =
+SUM ( fact_returns[refund_amount] )
+
+Return % =
+DIVIDE ( [Returned Qty], [Sold Qty] )
+
+// Same returns, but dated by the day they came back (uses the inactive relationship).
+// Useful for warehouse planning: how many pieces arrive back each day.
+Returns Received =
+CALCULATE ( [Returned Qty], USERELATIONSHIP ( fact_returns[return_date], dim_date[Date] ) )
+
+// Data check: returns whose order ID was not found in the orders file. Should be 0.
+Unmatched Returns =
+CALCULATE ( COUNTROWS ( fact_returns ), ISBLANK ( fact_returns[order_date] ) )
+
+// ---------- Net ----------
+Net Sales =
+[Gross Sales] - [Return Value]
+
+Net Qty =
+[Sold Qty] - [Returned Qty]
+
+// ---------- Time ----------
+Net Sales MTD =
+TOTALMTD ( [Net Sales], dim_date[Date] )
+
+Net Sales Prev Month =
+CALCULATE ( [Net Sales], DATEADD ( dim_date[Date], -1, MONTH ) )
+
+Net Sales MoM % =
+DIVIDE ( [Net Sales] - [Net Sales Prev Month], [Net Sales Prev Month] )
+
+// ---------- Targets ----------
+// Targets are typed per month, portal and style. For any date selection
+// (a month, a week, a few days) the monthly target is pro-rated by the
+// number of selected days in each month.
+// Example: November target 4,060 pcs, week W2 (8-14 Nov) selected -> 4,060 x 7/30 = 947.3
+Target Qty =
+SUMX (
+    VALUES ( dim_date[Month Start] ),
+    VAR MonthStart   = dim_date[Month Start]
+    VAR DaysInMonth  = DAY ( EOMONTH ( MonthStart, 0 ) )
+    VAR DaysSelected = CALCULATE ( COUNTROWS ( dim_date ) )
+    VAR MonthTarget  =
+        CALCULATE ( SUM ( fact_targets[target_qty] ), fact_targets[month_start] = MonthStart )
+    RETURN
+        MonthTarget * DIVIDE ( DaysSelected, DaysInMonth )
+)
+
+Achievement % =
+DIVIDE ( [Sold Qty], [Target Qty] )
+
+Target Gap =
+[Sold Qty] - [Target Qty]
+
+Target Status =
+IF (
+    ISBLANK ( [Target Qty] ),
+    BLANK (),
+    IF ( [Achievement %] >= 1, "Achieved", "Not achieved" )
+)
+
+// ---------------------------------------------------------------- v2 additions
+Units per Order =
+DIVIDE ( [Sold Qty], [Orders] )
+
+Portal Share % =
+DIVIDE ( [Net Sales], CALCULATE ( [Net Sales], ALL ( dim_portal ) ) )
+
+State Share % =
+DIVIDE ( [Net Sales], CALCULATE ( [Net Sales], ALL ( dim_state ) ) )
+
+// rank only on SKU rows, blank on the total row
+SKU Rank =
+IF ( ISINSCOPE ( dim_sku[sku] ), RANKX ( ALLSELECTED ( dim_sku[sku] ), [Net Sales] ) )
+
+Avg Daily Net Sales =
+DIVIDE ( [Net Sales], COUNTROWS ( dim_date ) )
+
+// shown on the SKU Detail drill-through page
+Selected SKU =
+SELECTEDVALUE ( dim_sku[sku], "All SKUs" )
+
+// place each state on the bubble map (scatter chart: X = longitude, Y = latitude)
+Map Lat =
+SELECTEDVALUE ( dim_state[lat] )
+
+Map Lon =
+SELECTEDVALUE ( dim_state[lon] )

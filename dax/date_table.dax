@@ -1,0 +1,24 @@
+// ============================================================
+// dim_date : calculated table (Modeling > New table)
+// One row per day from the first to the last order date.
+// After creating it: Table tools > Mark as date table > Date,
+// and sort "Month" by "Month No" (Column tools > Sort by column).
+// ============================================================
+dim_date =
+VAR FirstDay = MIN ( fact_orders[order_date] )
+VAR LastDay  = MAX ( fact_orders[order_date] )
+RETURN
+    ADDCOLUMNS (
+        CALENDAR ( FirstDay, LastDay ),
+        "Month Start",   DATE ( YEAR ( [Date] ), MONTH ( [Date] ), 1 ),
+        "Month",         FORMAT ( [Date], "MMM YYYY" ),
+        "Month No",      YEAR ( [Date] ) * 100 + MONTH ( [Date] ),
+        // Week of month, the way the sales team plans: W1 = 1-7, W2 = 8-14, W3 = 15-21, W4 = 22-month end
+        "Week of Month", SWITCH ( TRUE (),
+                             DAY ( [Date] ) <= 7,  "W1",
+                             DAY ( [Date] ) <= 14, "W2",
+                             DAY ( [Date] ) <= 21, "W3",
+                             "W4" ),
+        "Day",           FORMAT ( [Date], "ddd" ),
+        "Is Weekend",    WEEKDAY ( [Date], 2 ) >= 6
+    )
