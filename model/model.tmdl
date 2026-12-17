@@ -1,0 +1,29 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-IN
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_ProTooling = ["TMDLView_Desktop","DaxQueryView_Desktop","DevMode"]
+
+annotation PBI_QueryOrder = ["dim_sku","dim_style","dim_portal","fact_orders","fact_returns","fact_targets","dim_state","DataFolder"]
+
+ref table dim_sku
+ref table dim_style
+ref table dim_portal
+ref table fact_orders
+ref table fact_returns
+ref table fact_targets
+ref table dim_state
+ref table dim_date
+ref table _Measures
+ref table DateTableTemplate_856160b1-e864-42f0-a1ca-8344fa55cded
+ref table LocalDateTable_4c6a6376-13f7-4785-87d8-dd6ca6beb315
+
+ref cultureInfo en-US
+

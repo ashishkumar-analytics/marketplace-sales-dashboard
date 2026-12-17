@@ -1,0 +1,54 @@
+relationship rel_01
+	fromColumn: fact_orders.order_date
+	toColumn: dim_date.Date
+
+relationship rel_02
+	fromColumn: fact_orders.sku
+	toColumn: dim_sku.sku
+
+relationship rel_03
+	fromColumn: fact_orders.portal
+	toColumn: dim_portal.portal
+
+relationship rel_04
+	fromColumn: dim_sku.style
+	toColumn: dim_style.style
+
+relationship rel_05
+	fromColumn: fact_returns.order_date
+	toColumn: dim_date.Date
+
+relationship rel_06
+	isActive: false
+	fromColumn: fact_returns.return_date
+	toColumn: dim_date.Date
+
+relationship rel_07
+	fromColumn: fact_returns.sku
+	toColumn: dim_sku.sku
+
+relationship rel_08
+	fromColumn: fact_returns.portal
+	toColumn: dim_portal.portal
+
+relationship rel_09
+	fromColumn: fact_targets.portal
+	toColumn: dim_portal.portal
+
+relationship rel_10
+	fromColumn: fact_targets.style
+	toColumn: dim_style.style
+
+relationship 71622b4d-6bc5-4f7a-9da7-b7942a881b62
+	joinOnDateBehavior: datePartOnly
+	fromColumn: fact_targets.month_start
+	toColumn: LocalDateTable_4c6a6376-13f7-4785-87d8-dd6ca6beb315.Date
+
+relationship rel_11
+	fromColumn: fact_orders.ship_state
+	toColumn: dim_state.state
+
+relationship rel_12
+	fromColumn: fact_returns.ship_state
+	toColumn: dim_state.state
+
